@@ -14,11 +14,15 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 
 
-* .NET 10 (C#)
-* ASP.NET Core Web API (kontrolery oraz Minimal API)
-* Git i GitHub
-* Terminal (CMD / Git Bash)
-* Mermaid (diagram modelu domenowego)
+\- .NET 10 (C#)
+
+\- ASP.NET Core Web API (kontrolery oraz Minimal API)
+
+\- Git i GitHub
+
+\- Terminal (CMD / Git Bash)
+
+\- Mermaid (diagram modelu domenowego)
 
 
 
@@ -26,10 +30,13 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 
 
-* System operacyjny Windows
-* .NET 10.0 SDK
-* Visual Studio 2026
-* Git oraz terminal
+\- System operacyjny Windows
+
+\- .NET 10.0 SDK
+
+\- Visual Studio 2026
+
+\- Git oraz terminal
 
 
 
@@ -37,12 +44,17 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 
 
-* "Zadanie 1/" — pliki konfiguracyjne i ćwiczeniowe z Tematu 1.
-* "Zadanie 2/TaskFlow/" — rozwiązanie `.NET` (`TaskFlow.slnx`) z projektem `TaskFlow.Api`:
-* "Domain/Entities/" — encje domenowe (`Project`, `TaskItem`, `Comment`) przygotowane pod integrację z Entity Framework Core.
-* "Domain/Enums/" — typy wyliczeniowe domeny (`WorkStage`, `TaskPriority`).
-* "DTOs/" — niemutowalne rekordy DTO (`ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateTaskItemRequest`) odseparowane od modelu domenowego.
-* "Controllers/" — kontroler API (`ProjectsController`) mapujący encje na obiekty DTO.
+\- "Zadanie 1/" — pliki konfiguracyjne i ćwiczeniowe z Tematu 1.
+
+\- "Zadanie 2/TaskFlow/" — rozwiązanie `.NET` (`TaskFlow.slnx`) z projektem `TaskFlow.Api`:
+
+&#x20; - "Domain/Entities/" — encje domenowe (`Project`, `TaskItem`, `Comment`) przygotowane pod integrację z Entity Framework Core.
+
+&#x20; - "Domain/Enums/" — typy wyliczeniowe domeny (`WorkStage`, `TaskPriority`).
+
+&#x20; - "DTOs/" — niemutowalne rekordy DTO (`ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateTaskItemRequest`) odseparowane od modelu domenowego.
+
+&#x20; - "Controllers/" — kontroler API (`ProjectsController`) mapujący encje na obiekty DTO.
 
 
 
@@ -174,15 +186,17 @@ classDiagram
 
 &#x20;   TaskItem --> TaskPriority : "priorytet"
 
+```
+
 
 
 \### Opis encji i relacji
 
 
 
-1\. Project 1 -> N TaskItem: Jeden projekt może zawierać wiele zadań. Relacja jest zrealizowana za pomocą klucza obcego "TaskItem.ProjectId", właściwości nawigacyjnej "TaskItem.Project" oraz kolekcji "Project.Tasks".
+1\. \*\*Project 1 -> N TaskItem:\*\* Jeden projekt może zawierać wiele zadań. Relacja jest zrealizowana za pomocą klucza obcego "TaskItem.ProjectId", właściwości nawigacyjnej "TaskItem.Project" oraz kolekcji "Project.Tasks".
 
-2\. TaskItem 1 -> N Comment: Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez klucz obcy "Comment.TaskItemId", właściwość nawigacyjną "Comment.TaskItem" oraz kolekcję "TaskItem.Comments".
+2\. \*\*TaskItem 1 -> N Comment:\*\* Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez klucz obcy "Comment.TaskItemId", właściwość nawigacyjną "Comment.TaskItem" oraz kolekcję "TaskItem.Comments".
 
 
 
@@ -190,12 +204,15 @@ classDiagram
 
 
 
-W projekcie włączono "<Nullable>enable</Nullable>". Pola wymagane biznesowo oznaczono modyfikatorem "required", natomiast typy dopuszczające wartość "null" zastosowano wyłącznie tam, gdzie wynika to z logiki domenowej:
+W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oznaczono modyfikatorem "required", natomiast typy dopuszczające wartość "null" zastosowano wyłącznie tam, gdzie wynika to z logiki domenowej:
 
-* "Project.Summary` oraz "Project.TargetReleaseDate": projekty ciągłe lub wewnętrzne mogą powstać bez szczegółowego opisu i z góry ustalonej daty wydania.
-* "TaskItem.AcceptanceCriteria": drobne poprawki techniczne nie zawsze wymagają formalnych kryteriów akceptacji.
-* "TaskItem.AssigneeHandle" oraz "TaskItem.EstimatedHours": nowe zadanie w etapie "Backlog" może nie mieć jeszcze przypisanego wykonawcy ani wyceny czasowej.
-* "Comment.EditedAtUtc": przyjmuje wartość "null" do momentu pierwszej edycji opublikowanego komentarza.
+\- "Project.Summary" oraz "Project.TargetReleaseDate": projekty ciągłe lub wewnętrzne mogą powstać bez szczegółowego opisu i z góry ustalonej daty wydania.
+
+\- "TaskItem.AcceptanceCriteria": drobne poprawki techniczne nie zawsze wymagają formalnych kryteriów akceptacji.
+
+\- "TaskItem.AssigneeHandle" oraz "TaskItem.EstimatedHours": nowe zadanie w etapie "Backlog" może nie mieć jeszcze przypisanego wykonawcy ani wyceny czasowej.
+
+\- "Comment.EditedAtUtc": przyjmuje wartość "null" do momentu pierwszej edycji opublikowanego komentarza.
 
 
 
@@ -211,15 +228,15 @@ Warstwa "DTOs/" zawiera niemutowalne rekordy całkowicie odcięte od właściwo�
 
 
 
-1. Kompilacja rozwiązania z katalogu głównego repozytorium:
+1\. Kompilacja rozwiązania z katalogu głównego repozytorium:
 
 
 
-bash
+```bash
 
 dotnet build "Zadanie 2/TaskFlow/TaskFlow.slnx"
 
-
+```
 
 
 
@@ -227,18 +244,19 @@ dotnet build "Zadanie 2/TaskFlow/TaskFlow.slnx"
 
 
 
-bash
+```bash
 
 dotnet run --project "Zadanie 2/TaskFlow/TaskFlow.Api"
 
-
+```
 
 
 
 Dostępne punkty końcowe po uruchomieniu:
 
-* "GET /health": sprawdzenie statusu działania usługi.
-* "GET /api/projects/sample-board": pobranie przykładowej tablicy projektu zmapowanej do struktury DTO.
+\- "GET /health": sprawdzenie statusu działania usługi.
+
+\- "GET /api/projects/sample-board": pobranie przykładowej tablicy projektu zmapowanej do struktury DTO.
 
 
 
@@ -246,7 +264,7 @@ Dostępne punkty końcowe po uruchomieniu:
 
 
 
-* Patryk Papiński
+\- Patryk Papiński
 
 
 
@@ -270,6 +288,7 @@ Etap: Temat 2, czyli szkielet aplikacji ASP.NET Core, model domenowy oraz warstw
 
 
 
-* Brak podłączonej bazy danych i kontekstu Entity Framework Core. Endpoint `GET /api/projects/sample-board` operuje obecnie na danych przykładowych tworzonych w pamięci, a integracja z bazą danych jest zaplanowana na kolejny etap.
-* Brak pełnych operacji zapisu i edycji danych przez metody POST, PUT oraz DELETE.
+\- Brak podłączonej bazy danych i kontekstu Entity Framework Core. Endpoint `GET /api/projects/sample-board` operuje obecnie na danych przykładowych tworzonych w pamięci, a integracja z bazą danych jest zaplanowana na kolejny etap.
+
+\- Brak pełnych operacji zapisu i edycji danych przez metody POST, PUT oraz DELETE.
 
