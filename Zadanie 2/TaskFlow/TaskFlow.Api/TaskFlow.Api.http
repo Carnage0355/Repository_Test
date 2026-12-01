@@ -12,12 +12,13 @@ Accept: application/json
 GET {{TaskFlow.Api_HostAddress}}/api/projects/19f419c7-7a01-4f72-9fc1-52cece898cbd/tasks?stage=InProgress
 Accept: application/json
 
-### 4. CREATE: Utworzenie nowego projektu
+### 4. CREATE: Utworzenie nowego projektu (z unikalnym kodem)
+# @name createProject
 POST {{TaskFlow.Api_HostAddress}}/api/projects
 Content-Type: application/json
 
 {
-  "code": "TF-WEB",
+  "code": "TF-WEB-{{$randomInt 100 999}}",
   "name": "TaskFlow Panel Webowy",
   "summary": "Interfejs przeglądarkowy dla zespołów.",
   "targetReleaseDate": "2027-03-01"
@@ -36,5 +37,5 @@ Content-Type: application/json
   "estimatedHours": 3.5
 }
 
-### 6. DELETE: Usunięcie zadania #103 z projektu mobilnego
-DELETE {{TaskFlow.Api_HostAddress}}/api/projects/tasks/cae9c50a-7622-4fac-95d1-a5c5428f1e94
+### 6. DELETE: Usunięcie projektu utworzonego w kroku 4
+DELETE {{TaskFlow.Api_HostAddress}}/api/projects/{{createProject.response.body.$.id}}
