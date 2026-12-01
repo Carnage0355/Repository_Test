@@ -18,6 +18,10 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 \- ASP.NET Core Web API (kontrolery oraz Minimal API)
 
+\- Entity Framework Core 10 (Code First)
+
+\- SQLite (`Microsoft.EntityFrameworkCore.Sqlite`)
+
 \- Git i GitHub
 
 \- Terminal (CMD / Git Bash)
@@ -44,17 +48,19 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 
 
-\- "Zadanie 1/" — pliki konfiguracyjne i ćwiczeniowe z Tematu 1.
+\- `Zadanie 1/` — pliki konfiguracyjne i ćwiczeniowe z Tematu 1.
 
-\- "Zadanie 2/TaskFlow/" — rozwiązanie `.NET` (`TaskFlow.slnx`) z projektem `TaskFlow.Api`:
+\- `Zadanie 2/TaskFlow/` — rozwiązanie `.NET` (`TaskFlow.slnx`) z projektem `TaskFlow.Api`:
 
-&#x20; - "Domain/Entities/" — encje domenowe (`Project`, `TaskItem`, `Comment`) przygotowane pod integrację z Entity Framework Core.
+&#x20; - `Data/` — kontekst bazy danych (`TaskFlowDbContext`), inicjalizator danych testowych (`DbInitializer`) oraz migracje EF Core (`Migrations/`).
 
-&#x20; - "Domain/Enums/" — typy wyliczeniowe domeny (`WorkStage`, `TaskPriority`).
+&#x20; - `Domain/Entities/` — encje domenowe (`Project`, `TaskItem`, `Comment`) zmapowane na tabele bazy danych.
 
-&#x20; - "DTOs/" — niemutowalne rekordy DTO (`ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateTaskItemRequest`) odseparowane od modelu domenowego.
+&#x20; - `Domain/Enums/` — typy wyliczeniowe domeny (`WorkStage`, `TaskPriority`).
 
-&#x20; - "Controllers/" — kontroler API (`ProjectsController`) mapujący encje na obiekty DTO.
+&#x20; - `DTOs/` — niemutowalne rekordy DTO (`ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateProjectRequest`, `CreateTaskItemRequest`, `UpdateTaskItemRequest`) odseparowane od encji.
+
+&#x20; - `Controllers/` — kontroler API (`ProjectsController`) realizujący asynchroniczne operacje CRUD oraz zapytania LINQ z `AsNoTracking()`.
 
 
 
@@ -194,25 +200,25 @@ classDiagram
 
 
 
-1\. \*\*Project 1 -> N TaskItem:\*\* Jeden projekt może zawierać wiele zadań. Relacja jest zrealizowana za pomocą klucza obcego "TaskItem.ProjectId", właściwości nawigacyjnej "TaskItem.Project" oraz kolekcji "Project.Tasks".
+1\. \*\*Project 1 -> N TaskItem:\*\* Jeden projekt może zawierać wiele zadań. Relacja jest zrealizowana za pomocą klucza obcego `TaskItem.ProjectId`, właściwości nawigacyjnej `TaskItem.Project` oraz kolekcji `Project.Tasks`.
 
-2\. \*\*TaskItem 1 -> N Comment:\*\* Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez klucz obcy "Comment.TaskItemId", właściwość nawigacyjną "Comment.TaskItem" oraz kolekcję "TaskItem.Comments".
-
-
-
-\### Świadome użycie typów "nullable"
+2\. \*\*TaskItem 1 -> N Comment:\*\* Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez klucz obcy `Comment.TaskItemId`, właściwość nawigacyjną `Comment.TaskItem` oraz kolekcję `TaskItem.Comments`.
 
 
 
-W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oznaczono modyfikatorem "required", natomiast typy dopuszczające wartość "null" zastosowano wyłącznie tam, gdzie wynika to z logiki domenowej:
+\### Świadome użycie typów `nullable`
 
-\- "Project.Summary" oraz "Project.TargetReleaseDate": projekty ciągłe lub wewnętrzne mogą powstać bez szczegółowego opisu i z góry ustalonej daty wydania.
 
-\- "TaskItem.AcceptanceCriteria": drobne poprawki techniczne nie zawsze wymagają formalnych kryteriów akceptacji.
 
-\- "TaskItem.AssigneeHandle" oraz "TaskItem.EstimatedHours": nowe zadanie w etapie "Backlog" może nie mieć jeszcze przypisanego wykonawcy ani wyceny czasowej.
+W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oznaczono modyfikatorem `required`, natomiast typy dopuszczające wartość `null` zastosowano wyłącznie tam, gdzie wynika to z logiki domenowej:
 
-\- "Comment.EditedAtUtc": przyjmuje wartość "null" do momentu pierwszej edycji opublikowanego komentarza.
+\- `Project.Summary` oraz `Project.TargetReleaseDate`: projekty ciągłe lub wewnętrzne mogą powstać bez szczegółowego opisu i z góry ustalonej daty wydania.
+
+\- `TaskItem.AcceptanceCriteria`: drobne poprawki techniczne nie zawsze wymagają formalnych kryteriów akceptacji.
+
+\- `TaskItem.AssigneeHandle` oraz `TaskItem.EstimatedHours`: nowe zadanie w etapie `Backlog` może nie mieć jeszcze przypisanego wykonawcy ani wyceny czasowej.
+
+\- `Comment.EditedAtUtc`: przyjmuje wartość `null` do momentu pierwszej edycji opublikowanego komentarza.
 
 
 
@@ -220,7 +226,79 @@ W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oz
 
 
 
-Warstwa "DTOs/" zawiera niemutowalne rekordy całkowicie odcięte od właściwości nawigacyjnych encji domenowych. Endpointy API zwracają wyłącznie obiekty DTO, co zapobiega cyklicznym referencjom podczas serializacji JSON i chroni wewnętrzną strukturę encji przed wyciekiem do kontraktu HTTP.
+Warstwa `DTOs/` zawiera niemutowalne rekordy całkowicie odcięte od właściwości nawigacyjnych encji domenowych. Endpointy API zwracają wyłącznie obiekty DTO, co zapobiega cyklicznym referencjom podczas serializacji JSON i chroni wewnętrzną strukturę encji przed wyciekiem do kontraktu HTTP.
+
+
+
+\## Baza danych
+
+
+
+\### Używana technologia
+
+\- \*\*Entity Framework Core 10\*\* w podejściu Code First.
+
+\- Provider bazodanowy \*\*SQLite\*\* (`Microsoft.EntityFrameworkCore.Sqlite`), zapewniający obsługę relacji, kluczy obcych oraz migracji bez konieczności instalacji zewnętrznego serwera bazodanowego.
+
+
+
+\### Sposób konfiguracji
+
+\- Plik `appsettings.json` zawiera wyłącznie pusty szablon sekcji `ConnectionStrings:TaskFlowDb` bez haseł ani sekretów.
+
+\- Lokalny ciąg połączenia przechowywany jest w mechanizmie \*\*User Secrets\*\*:
+
+&#x20; ```bash
+
+&#x20; dotnet user-secrets set "ConnectionStrings:TaskFlowDb" "Data Source=taskflow.db" --project "Zadanie 2/TaskFlow/TaskFlow.Api"
+
+&#x20; ```
+
+\- Pliki lokalnej bazy danych (`\*.db`, `\*.db-shm`, `\*.db-wal`) są wykluczone z repozytorium przez plik `.gitignore`.
+
+
+
+\### Sposób wykonania migracji
+
+Nową migrację opisującą zmiany w modelu domenowym generuje się poleceniem:
+
+```bash
+
+dotnet ef migrations add InitialCreate --project "Zadanie 2/TaskFlow/TaskFlow.Api" --output-dir Data/Migrations
+
+```
+
+
+
+\### Sposób utworzenia bazy
+
+Baza danych oraz tabele odtwarzane są z migracji zapisanych w repozytorium poleceniem:
+
+```bash
+
+dotnet ef database update --project "Zadanie 2/TaskFlow/TaskFlow.Api"
+
+```
+
+Dodatkowo przy starcie aplikacji klasa `DbInitializer` automatycznie uruchamia oczekujące migracje oraz wypełnia pustą bazę przykładowymi danymi testowymi.
+
+
+
+\### Podstawowe encje i relacje
+
+\- `Projects`: przechowuje projekty wraz z unikalnym indeksem na kolumnie `Code`.
+
+\- `Tasks`: przechowuje zadania przypisane do projektów poprzez klucz obcy `ProjectId` w relacji jeden do wielu z kaskadowym usuwaniem.
+
+\- `Comments`: przechowuje komentarze przypisane do zadań poprzez klucz obcy `TaskItemId` w relacji jeden do wielu z kaskadowym usuwaniem.
+
+
+
+\### Ograniczenia
+
+\- Baza SQLite zapisywana jest w lokalnym pliku na dysku i służy do pracy jednostanowiskowej oraz demonstracji warstwy persystencji.
+
+\- Brak mechanizmu uwierzytelniania i autoryzacji użytkowników na poziomie endpointów API.
 
 
 
@@ -254,9 +332,19 @@ dotnet run --project "Zadanie 2/TaskFlow/TaskFlow.Api"
 
 Dostępne punkty końcowe po uruchomieniu:
 
-\- "GET /health": sprawdzenie statusu działania usługi.
+\- `GET /health`: sprawdzenie statusu działania usługi.
 
-\- "GET /api/projects/sample-board": pobranie przykładowej tablicy projektu zmapowanej do struktury DTO.
+\- `GET /api/projects`: pobranie listy projektów (z opcjonalnym parametrem `includeArchived`).
+
+\- `GET /api/projects/{id}`: pobranie szczegółów projektu wraz z zadaniami i komentarzami.
+
+\- `GET /api/projects/{id}/tasks`: filtrowanie zadań projektu według etapu prac (`stage`).
+
+\- `POST /api/projects` oraz `POST /api/projects/{id}/tasks`: utworzenie nowego projektu lub zadania.
+
+\- `PUT /api/projects/tasks/{taskId}`: aktualizacja danych i statusu zadania.
+
+\- `DELETE /api/projects/{id}` oraz `DELETE /api/projects/tasks/{taskId}`: usunięcie projektu lub zadania.
 
 
 
@@ -272,7 +360,7 @@ Dostępne punkty końcowe po uruchomieniu:
 
 
 
-Repozytorium wykorzystuje izolowane branche robocze, na przykład "feature/domain-model", logiczne commity oraz mechanizm Pull Request przed włączeniem zmian do gałęzi głównej "main".
+Repozytorium wykorzystuje izolowane branche robocze (np. `feature/domain-model`, `feature/entity-framework-core-database`), logiczne commity oraz mechanizm Pull Request przed włączeniem zmian do gałęzi głównej `main`.
 
 
 
@@ -280,7 +368,7 @@ Repozytorium wykorzystuje izolowane branche robocze, na przykład "feature/domai
 
 
 
-Etap: Temat 2, czyli szkielet aplikacji ASP.NET Core, model domenowy oraz warstwa DTO.
+Etap: Temat 3, czyli integracja z Entity Framework Core, baza danych SQLite, migracje oraz pełny zestaw asynchronicznych operacji CRUD.
 
 
 
@@ -288,7 +376,7 @@ Etap: Temat 2, czyli szkielet aplikacji ASP.NET Core, model domenowy oraz warstw
 
 
 
-\- Brak podłączonej bazy danych i kontekstu Entity Framework Core. Endpoint `GET /api/projects/sample-board` operuje obecnie na danych przykładowych tworzonych w pamięci, a integracja z bazą danych jest zaplanowana na kolejny etap.
+\- Lokalny plik bazy SQLite nie jest przeznaczony do pracy współbieżnej pod dużym obciążeniem.
 
-\- Brak pełnych operacji zapisu i edycji danych przez metody POST, PUT oraz DELETE.
+\- Brak mechanizmu uwierzytelniania i autoryzacji użytkowników na poziomie endpointów API.
 
