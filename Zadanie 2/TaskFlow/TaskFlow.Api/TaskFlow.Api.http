@@ -1,6 +1,40 @@
 @TaskFlow.Api_HostAddress = http://localhost:5099
 
-GET {{TaskFlow.Api_HostAddress}}/weatherforecast/
+### 1. READ: Lista wszystkich aktywnych projektów (LINQ + AsNoTracking)
+GET {{TaskFlow.Api_HostAddress}}/api/projects
 Accept: application/json
 
-###
+### 2. READ: Szczegóły tablicy projektu TF-CORE z zadaniami i komentarzami
+GET {{TaskFlow.Api_HostAddress}}/api/projects/19f419c7-7a01-4f72-9fc1-52cece898cbd
+Accept: application/json
+
+### 3. READ: Filtrowanie zadań projektu TF-CORE po etapie prac (LINQ)
+GET {{TaskFlow.Api_HostAddress}}/api/projects/19f419c7-7a01-4f72-9fc1-52cece898cbd/tasks?stage=InProgress
+Accept: application/json
+
+### 4. CREATE: Utworzenie nowego projektu
+POST {{TaskFlow.Api_HostAddress}}/api/projects
+Content-Type: application/json
+
+{
+  "code": "TF-WEB",
+  "name": "TaskFlow Panel Webowy",
+  "summary": "Interfejs przeglądarkowy dla zespołów.",
+  "targetReleaseDate": "2027-03-01"
+}
+
+### 5. UPDATE: Aktualizacja statusu i wyceny zadania #102
+PUT {{TaskFlow.Api_HostAddress}}/api/projects/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Content-Type: application/json
+
+{
+  "title": "Implementacja zapytań LINQ z AsNoTracking",
+  "acceptanceCriteria": "Zweryfikowano 4 zapytania LINQ oraz operacje async.",
+  "stage": "Completed",
+  "priority": "Critical",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 3.5
+}
+
+### 6. DELETE: Usunięcie zadania #103 z projektu mobilnego
+DELETE {{TaskFlow.Api_HostAddress}}/api/projects/tasks/cae9c50a-7622-4fac-95d1-a5c5428f1e94
