@@ -1,6 +1,17 @@
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using TaskFlow.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("TaskFlowDb");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    connectionString = "Data Source=taskflow.db";
+}
+
+builder.Services.AddDbContext<TaskFlowDbContext>(options =>
+    options.UseSqlite(connectionString));
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -9,6 +20,8 @@ builder.Services.AddControllers()
     });
 
 var app = builder.Build();
+
+await DbInitializer.SeedAsync(app.Services);
 
 app.UseHttpsRedirection();
 app.MapControllers();
