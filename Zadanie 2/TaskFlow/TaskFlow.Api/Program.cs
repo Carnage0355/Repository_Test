@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using TaskFlow.Api.Data;
+using TaskFlow.Api.Endpoints;
 using TaskFlow.Api.Services.Abstractions;
 using TaskFlow.Api.Services.Implementations;
 using TaskFlow.Api.Services.Strategies;
@@ -22,6 +23,11 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
+
 // Warstwa usług biznesowych; Scoped
 builder.Services.AddScoped<IProjectBoardService, ProjectBoardService>();
 builder.Services.AddScoped<ITaskWorkflowService, TaskWorkflowService>();
@@ -36,6 +42,7 @@ await DbInitializer.SeedAsync(app.Services);
 
 app.UseHttpsRedirection();
 app.MapControllers();
+app.MapTasksMinimalEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new
 {

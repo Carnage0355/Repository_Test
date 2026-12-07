@@ -39,3 +39,62 @@ Content-Type: application/json
 
 ### 6. DELETE: Usunięcie projektu utworzonego w kroku 4
 DELETE {{TaskFlow.Api_HostAddress}}/api/projects/{{createProject.response.body.$.id}}
+
+
+### ==========================================
+### TEMAT 5: ZASÓB /api/tasks (CONTROLLER)
+### ==========================================
+
+### 7. TASKS GET ALL + QUERY STRING: Filtrowanie zadań po etapie i priorytecie
+GET {{TaskFlow.Api_HostAddress}}/api/tasks?stage=InProgress&priority=High
+Accept: application/json
+
+### 8. TASKS GET BY ID: Pobranie pojedynczego zadania po ID (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Accept: application/json
+
+### 9. TASKS GET BY ID (404): Próba pobrania nieistniejącego zadania (oczekiwane 404 Not Found)
+GET {{TaskFlow.Api_HostAddress}}/api/tasks/00000000-0000-0000-0000-000000000999
+Accept: application/json
+
+### 10. TASKS POST: Utworzenie nowego zadania przez /api/tasks (oczekiwane 201 Created)
+# @name createStandaloneTask
+POST {{TaskFlow.Api_HostAddress}}/api/tasks
+Content-Type: application/json
+
+{
+  "projectId": "19f419c7-7a01-4f72-9fc1-52cece898cbd",
+  "title": "Wdrożenie endpointów REST dla zasobu Tasks",
+  "acceptanceCriteria": "Wszystkie operacje CRUD zwracają poprawne kody statusu HTTP.",
+  "priority": "High",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 4.0
+}
+
+### 11. TASKS PUT: Aktualizacja utworzonego zadania (oczekiwane 200 OK)
+PUT {{TaskFlow.Api_HostAddress}}/api/tasks/{{createStandaloneTask.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Wdrożenie i weryfikacja endpointów REST dla zasobu Tasks",
+  "acceptanceCriteria": "Wszystkie operacje CRUD zwracają poprawne kody statusu HTTP.",
+  "stage": "CodeReview",
+  "priority": "High",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 4.0
+}
+
+### 12. TASKS DELETE: Usunięcie utworzonego zadania (oczekiwane 204 No Content)
+DELETE {{TaskFlow.Api_HostAddress}}/api/tasks/{{createStandaloneTask.response.body.$.id}}
+
+### ==========================================
+### TEMAT 5: PORÓWNANIE MINIMAL API (/api/minimal/tasks)
+### ==========================================
+
+### 13. MINIMAL API GET: Lista zadań filtrowana po etapie (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/minimal/tasks?stage=InProgress
+Accept: application/json
+
+### 14. MINIMAL API GET BY ID: Pojedyncze zadanie (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/minimal/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Accept: application/json
