@@ -1,6 +1,9 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 using TaskFlow.Api.Data;
+using TaskFlow.Api.Services.Abstractions;
+using TaskFlow.Api.Services.Implementations;
+using TaskFlow.Api.Services.Strategies;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,14 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+
+// Warstwa usług biznesowych; Scoped
+builder.Services.AddScoped<IProjectBoardService, ProjectBoardService>();
+builder.Services.AddScoped<ITaskWorkflowService, TaskWorkflowService>();
+
+// Strategie walidacji przejść etapów; Singleton
+builder.Services.AddSingleton<IStageTransitionStrategy, ActiveWorkStageStrategy>();
+builder.Services.AddSingleton<IStageTransitionStrategy, VerificationStageStrategy>();
 
 var app = builder.Build();
 
