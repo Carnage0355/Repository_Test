@@ -1,41 +1,47 @@
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
+using TaskFlow.Api.Data;
+using TaskFlow.Api.Services.Abstractions;
+using TaskFlow.Api.Services.Implementations;
+using TaskFlow.Api.Services.Strategies;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+var connectionString = builder.Configuration.GetConnectionString("TaskFlowDb");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    connectionString = "Data Source=taskflow.db";
+}
+
+builder.Services.AddDbContext<TaskFlowDbContext>(options =>
+    options.UseSqlite(connectionString));
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
+// Warstwa usług biznesowych; Scoped
+builder.Services.AddScoped<IProjectBoardService, ProjectBoardService>();
+builder.Services.AddScoped<ITaskWorkflowService, TaskWorkflowService>();
+
+// Strategie walidacji przejść etapów; Singleton
+builder.Services.AddSingleton<IStageTransitionStrategy, ActiveWorkStageStrategy>();
+builder.Services.AddSingleton<IStageTransitionStrategy, VerificationStageStrategy>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+await DbInitializer.SeedAsync(app.Services);
 
 app.UseHttpsRedirection();
+app.MapControllers();
 
-var summaries = new[]
+app.MapGet("/health", () => Results.Ok(new
 {
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    Service = "TaskFlow.Api",
+    Status = "Healthy",
+    TimestampUtc = DateTimeOffset.UtcNow
+}));
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
