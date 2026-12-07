@@ -6,6 +6,25 @@ namespace TaskFlow.Api.Services.Abstractions;
 
 public interface ITaskWorkflowService
 {
+    Task<IReadOnlyList<TaskDetailsDto>> GetAllTasksAsync(
+        WorkStage? stage,
+        TaskPriority? priority,
+        Guid? projectId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<TaskDetailsDto>> GetTaskByIdAsync(
+        Guid taskId,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<TaskDetailsDto>> CreateStandaloneTaskAsync(
+        CreateTaskRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServiceResult<TaskDetailsDto>> UpdateTaskDetailsAsync(
+        Guid taskId,
+        UpdateTaskItemRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<ServiceResult<IReadOnlyList<TaskItemDto>>> GetTasksByStageAsync(
         Guid projectId,
         WorkStage? stage,
