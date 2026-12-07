@@ -1,6 +1,156 @@
 @TaskFlow.Api_HostAddress = http://localhost:5099
 
-GET {{TaskFlow.Api_HostAddress}}/weatherforecast/
+### 1. READ: Lista wszystkich aktywnych projektów (LINQ + AsNoTracking)
+GET {{TaskFlow.Api_HostAddress}}/api/projects
 Accept: application/json
 
-###
+### 2. READ: Szczegóły tablicy projektu TF-CORE z zadaniami i komentarzami
+GET {{TaskFlow.Api_HostAddress}}/api/projects/19f419c7-7a01-4f72-9fc1-52cece898cbd
+Accept: application/json
+
+### 3. READ: Filtrowanie zadań projektu TF-CORE po etapie prac (LINQ)
+GET {{TaskFlow.Api_HostAddress}}/api/projects/19f419c7-7a01-4f72-9fc1-52cece898cbd/tasks?stage=InProgress
+Accept: application/json
+
+### 4. CREATE: Utworzenie nowego projektu (z unikalnym kodem)
+# @name createProject
+POST {{TaskFlow.Api_HostAddress}}/api/projects
+Content-Type: application/json
+
+{
+  "code": "TF-WEB-{{$randomInt 100 999}}",
+  "name": "TaskFlow Panel Webowy",
+  "summary": "Interfejs przeglądarkowy dla zespołów.",
+  "targetReleaseDate": "2027-03-01"
+}
+
+### 5. UPDATE: Aktualizacja statusu i wyceny zadania #102
+PUT {{TaskFlow.Api_HostAddress}}/api/projects/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Content-Type: application/json
+
+{
+  "title": "Implementacja zapytań LINQ z AsNoTracking",
+  "acceptanceCriteria": "Zweryfikowano 4 zapytania LINQ oraz operacje async.",
+  "stage": "Completed",
+  "priority": "Critical",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 3.5
+}
+
+### 6. DELETE: Usunięcie projektu utworzonego w kroku 4
+DELETE {{TaskFlow.Api_HostAddress}}/api/projects/{{createProject.response.body.$.id}}
+
+
+### ==========================================
+### TEMAT 5: ZASÓB /api/tasks (CONTROLLER)
+### ==========================================
+
+### 7. TASKS GET ALL + QUERY STRING: Filtrowanie zadań po etapie i priorytecie
+GET {{TaskFlow.Api_HostAddress}}/api/tasks?stage=InProgress&priority=High
+Accept: application/json
+
+### 8. TASKS GET BY ID: Pobranie pojedynczego zadania po ID (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Accept: application/json
+
+### 9. TASKS GET BY ID (404): Próba pobrania nieistniejącego zadania (oczekiwane 404 Not Found)
+GET {{TaskFlow.Api_HostAddress}}/api/tasks/00000000-0000-0000-0000-000000000999
+Accept: application/json
+
+### 10. TASKS POST: Utworzenie nowego zadania przez /api/tasks (oczekiwane 201 Created)
+# @name createStandaloneTask
+POST {{TaskFlow.Api_HostAddress}}/api/tasks
+Content-Type: application/json
+
+{
+  "projectId": "19f419c7-7a01-4f72-9fc1-52cece898cbd",
+  "title": "Wdrożenie endpointów REST dla zasobu Tasks",
+  "acceptanceCriteria": "Wszystkie operacje CRUD zwracają poprawne kody statusu HTTP.",
+  "priority": "High",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 4.0
+}
+
+### 11. TASKS PUT: Aktualizacja utworzonego zadania (oczekiwane 200 OK)
+PUT {{TaskFlow.Api_HostAddress}}/api/tasks/{{createStandaloneTask.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "Wdrożenie i weryfikacja endpointów REST dla zasobu Tasks",
+  "acceptanceCriteria": "Wszystkie operacje CRUD zwracają poprawne kody statusu HTTP.",
+  "stage": "CodeReview",
+  "priority": "High",
+  "assigneeHandle": "@patryk",
+  "estimatedHours": 4.0
+}
+
+### 12. TASKS DELETE: Usunięcie utworzonego zadania (oczekiwane 204 No Content)
+DELETE {{TaskFlow.Api_HostAddress}}/api/tasks/{{createStandaloneTask.response.body.$.id}}
+
+### ==========================================
+### TEMAT 5: PORÓWNANIE MINIMAL API (/api/minimal/tasks)
+### ==========================================
+
+### 13. MINIMAL API GET: Lista zadań filtrowana po etapie (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/minimal/tasks?stage=InProgress
+Accept: application/json
+
+### 14. MINIMAL API GET BY ID: Pojedyncze zadanie (200 OK)
+GET {{TaskFlow.Api_HostAddress}}/api/minimal/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
+Accept: application/json
+
+### =========================================================
+### TEMAT 6: UWIERZYTELNIANIE I AUTORYZACJA JWT (200 / 401 / 403)
+### =========================================================
+
+### 15. [200 OK] Publiczny odczyt listy projektów bez tokenu ([AllowAnonymous])
+GET {{TaskFlow.Api_HostAddress}}/api/projects
+Accept: application/json
+
+### 16. [401 Unauthorized] Próba odczytu zadań bez nagłówka Authorization
+GET {{TaskFlow.Api_HostAddress}}/api/tasks
+Accept: application/json
+
+### 17. [200 OK] Logowanie jako @patryk (LeadArchitect, L3, CorePlatform)
+# @name loginLead
+POST {{TaskFlow.Api_HostAddress}}/api/auth/token
+Content-Type: application/json
+
+{
+  "handle": "@patryk",
+  "accessCode": "<WPISZ_TAJNY_KOD>"
+}
+
+### 18. [200 OK] Podgląd tożsamości i claims zalogowanego @patryk
+GET {{TaskFlow.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{loginLead.response.body.$.accessToken}}
+Accept: application/json
+
+### 19. [200 OK] Odczyt chronionej listy zadań z ważnym tokenem JWT
+GET {{TaskFlow.Api_HostAddress}}/api/tasks
+Authorization: Bearer {{loginLead.response.body.$.accessToken}}
+Accept: application/json
+
+### 20. [200 OK] Logowanie jako @marek (StakeholderViewer, L1, ProductOps)
+# @name loginViewer
+POST {{TaskFlow.Api_HostAddress}}/api/auth/token
+Content-Type: application/json
+
+{
+  "handle": "@marek",
+  "accessCode": "<WPISZ_TAJNY_KOD>"
+}
+
+### 21. [403 Forbidden] Próba utworzenia zadania przez @marek (brak roli z TaskWritePolicy)
+POST {{TaskFlow.Api_HostAddress}}/api/tasks
+Authorization: Bearer {{loginViewer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Próba zapisu przez StakeholderViewer",
+  "priority": "Medium"
+}
+
+### 22. [403 Forbidden] Próba usunięcia zadania przez @marek (brak LeadArchitect + L3)
+DELETE {{TaskFlow.Api_HostAddress}}/api/tasks/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{loginViewer.response.body.$.accessToken}}

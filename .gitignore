@@ -1,1 +1,10 @@
 appsettings.json
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+
+.vs/
+**/bin/
+**/obj/
