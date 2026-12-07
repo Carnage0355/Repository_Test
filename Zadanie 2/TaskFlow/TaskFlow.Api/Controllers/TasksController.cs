@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.Api.Domain.Enums;
 using TaskFlow.Api.DTOs;
@@ -6,11 +7,15 @@ using TaskFlow.Api.Services.Results;
 
 namespace TaskFlow.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class TasksController(ITaskWorkflowService taskWorkflowService) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("Pobranie listy zadań z opcjonalnym filtrowaniem")]
+    [ProducesResponseType(typeof(IReadOnlyList<TaskDetailsDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<IReadOnlyList<TaskDetailsDto>>> GetTasks(
         [FromQuery] WorkStage? stage = null,
         [FromQuery] TaskPriority? priority = null,
@@ -27,6 +32,10 @@ public sealed class TasksController(ITaskWorkflowService taskWorkflowService) : 
     }
 
     [HttpGet("{id:guid}")]
+    [EndpointSummary("Pobranie szczegółów zadania po identyfikatorze")]
+    [ProducesResponseType(typeof(TaskDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TaskDetailsDto>> GetTaskById(
         Guid id,
         CancellationToken cancellationToken = default)
@@ -35,7 +44,15 @@ public sealed class TasksController(ITaskWorkflowService taskWorkflowService) : 
         return ToActionResult(result);
     }
 
+    [Authorize(Policy = "TaskWritePolicy")]
     [HttpPost]
+    [EndpointSummary("Utworzenie nowego zadania w projekcie")]
+    [ProducesResponseType(typeof(TaskDetailsDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TaskDetailsDto>> CreateTask(
         [FromBody] CreateTaskRequest request,
         CancellationToken cancellationToken = default)
@@ -52,7 +69,15 @@ public sealed class TasksController(ITaskWorkflowService taskWorkflowService) : 
             result.Value);
     }
 
+    [Authorize(Policy = "TaskWritePolicy")]
     [HttpPut("{id:guid}")]
+    [EndpointSummary("Aktualizacja danych oraz etapu zadania")]
+    [ProducesResponseType(typeof(TaskDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TaskDetailsDto>> UpdateTask(
         Guid id,
         [FromBody] UpdateTaskItemRequest request,
@@ -62,7 +87,14 @@ public sealed class TasksController(ITaskWorkflowService taskWorkflowService) : 
         return ToActionResult(result);
     }
 
+    [Authorize(Policy = "ProjectGovernancePolicy")]
     [HttpDelete("{id:guid}")]
+    [EndpointSummary("Usunięcie zadania (wymaga roli LeadArchitect oraz poziomu L3)")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteTask(
         Guid id,
         CancellationToken cancellationToken = default)

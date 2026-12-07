@@ -98,3 +98,59 @@ Accept: application/json
 ### 14. MINIMAL API GET BY ID: Pojedyncze zadanie (200 OK)
 GET {{TaskFlow.Api_HostAddress}}/api/minimal/tasks/0cff3db5-ec5f-42c9-83de-90f64dc14bf7
 Accept: application/json
+
+### =========================================================
+### TEMAT 6: UWIERZYTELNIANIE I AUTORYZACJA JWT (200 / 401 / 403)
+### =========================================================
+
+### 15. [200 OK] Publiczny odczyt listy projektów bez tokenu ([AllowAnonymous])
+GET {{TaskFlow.Api_HostAddress}}/api/projects
+Accept: application/json
+
+### 16. [401 Unauthorized] Próba odczytu zadań bez nagłówka Authorization
+GET {{TaskFlow.Api_HostAddress}}/api/tasks
+Accept: application/json
+
+### 17. [200 OK] Logowanie jako @patryk (LeadArchitect, L3, CorePlatform)
+# @name loginLead
+POST {{TaskFlow.Api_HostAddress}}/api/auth/token
+Content-Type: application/json
+
+{
+  "handle": "@patryk",
+  "accessCode": "<WPISZ_TAJNY_KOD>"
+}
+
+### 18. [200 OK] Podgląd tożsamości i claims zalogowanego @patryk
+GET {{TaskFlow.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{loginLead.response.body.$.accessToken}}
+Accept: application/json
+
+### 19. [200 OK] Odczyt chronionej listy zadań z ważnym tokenem JWT
+GET {{TaskFlow.Api_HostAddress}}/api/tasks
+Authorization: Bearer {{loginLead.response.body.$.accessToken}}
+Accept: application/json
+
+### 20. [200 OK] Logowanie jako @marek (StakeholderViewer, L1, ProductOps)
+# @name loginViewer
+POST {{TaskFlow.Api_HostAddress}}/api/auth/token
+Content-Type: application/json
+
+{
+  "handle": "@marek",
+  "accessCode": "<WPISZ_TAJNY_KOD>"
+}
+
+### 21. [403 Forbidden] Próba utworzenia zadania przez @marek (brak roli z TaskWritePolicy)
+POST {{TaskFlow.Api_HostAddress}}/api/tasks
+Authorization: Bearer {{loginViewer.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "title": "Próba zapisu przez StakeholderViewer",
+  "priority": "Medium"
+}
+
+### 22. [403 Forbidden] Próba usunięcia zadania przez @marek (brak LeadArchitect + L3)
+DELETE {{TaskFlow.Api_HostAddress}}/api/tasks/00000000-0000-0000-0000-000000000001
+Authorization: Bearer {{loginViewer.response.body.$.accessToken}}

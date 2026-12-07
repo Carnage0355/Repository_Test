@@ -1,18 +1,20 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.Api.Domain.Enums;
 using TaskFlow.Api.DTOs;
-using TaskFlow.Api.Services;
 using TaskFlow.Api.Services.Abstractions;
 using TaskFlow.Api.Services.Results;
 
 namespace TaskFlow.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class ProjectsController(
     IProjectBoardService projectBoardService,
     ITaskWorkflowService taskWorkflowService) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProjectSummaryDto>>> GetProjects(
         [FromQuery] bool includeArchived = false,
@@ -41,6 +43,7 @@ public sealed class ProjectsController(
         return ToActionResult(result);
     }
 
+    [Authorize(Roles = "LeadArchitect")]
     [HttpPost]
     public async Task<ActionResult<ProjectBoardDto>> CreateProject(
         [FromBody] CreateProjectRequest request,
@@ -58,6 +61,7 @@ public sealed class ProjectsController(
             result.Value);
     }
 
+    [Authorize(Policy = "TaskWritePolicy")]
     [HttpPost("{id:guid}/tasks")]
     public async Task<ActionResult<TaskItemDto>> CreateTask(
         Guid id,
@@ -76,6 +80,7 @@ public sealed class ProjectsController(
             result.Value);
     }
 
+    [Authorize(Policy = "TaskWritePolicy")]
     [HttpPut("tasks/{taskId:guid}")]
     public async Task<ActionResult<TaskItemDto>> UpdateTask(
         Guid taskId,
@@ -86,6 +91,7 @@ public sealed class ProjectsController(
         return ToActionResult(result);
     }
 
+    [Authorize(Roles = "LeadArchitect")]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteProject(
         Guid id,
@@ -95,6 +101,7 @@ public sealed class ProjectsController(
         return result.IsSuccess ? NoContent() : MapError(result.Error!);
     }
 
+    [Authorize(Policy = "ProjectGovernancePolicy")]
     [HttpDelete("tasks/{taskId:guid}")]
     public async Task<IActionResult> DeleteTask(
         Guid taskId,

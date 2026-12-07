@@ -6,7 +6,7 @@ Aplikacja webowa ASP.NET Core służąca do zarządzania projektami, zadaniami i
 
 
 
-Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/2027)\*\* i rozwijany etapowo od konfiguracji repozytorium po pełną architekturę warstwową z bazą danych, wstrzykiwaniem zależności oraz kompletnym interfejsem REST API.
+Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/2027)\*\* i rozwijany etapowo od konfiguracji repozytorium po pełną architekturę warstwową z bazą danych, wstrzykiwaniem zależności, kompletnym interfejsem REST API, dokumentacją OpenAPI/Swagger oraz uwierzytelnianiem i autoryzacją JWT Bearer.
 
 
 
@@ -21,6 +21,10 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 \- Entity Framework Core 10 (Code First)
 
 \- SQLite (`Microsoft.EntityFrameworkCore.Sqlite`)
+
+\- OpenAPI 3.x (`Microsoft.AspNetCore.OpenApi`) oraz Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI`)
+
+\- Uwierzytelnianie i autoryzacja JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`)
 
 \- Wbudowany kontener Dependency Injection (`Microsoft.Extensions.DependencyInjection`)
 
@@ -60,7 +64,9 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 &#x20; - `Domain/Enums/` — typy wyliczeniowe domeny (`WorkStage`, `TaskPriority`).
 
-&#x20; - `DTOs/` — niemutowalne rekordy DTO dla projektów i tablic (`BoardDtos.cs`: `ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateProjectRequest`, `CreateTaskItemRequest`, `UpdateTaskItemRequest`) oraz szczegółów zadań (`TaskDtos.cs`: `CreateTaskRequest`, `TaskDetailsDto`) odseparowane od encji.
+&#x20; - `DTOs/` — niemutowalne rekordy DTO dla projektów i tablic (`BoardDtos.cs`: `ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateProjectRequest`, `CreateTaskItemRequest`, `UpdateTaskItemRequest`), szczegółów zadań (`TaskDtos.cs`: `CreateTaskRequest`, `TaskDetailsDto`) oraz uwierzytelniania (`AuthDtos.cs`: `IssueTokenRequest`, `TokenResponse`, `CurrentPrincipalDto`) odseparowane od encji.
+
+&#x20; - `Security/` — warstwa uwierzytelniania JWT (`JwtOptions`, `ITokenIssuerService`, `JwtTokenIssuerService`, `TeamMemberAccount`) odpowiedzialna za weryfikację kodu dostępu oraz generowanie podpisanych tokenów z rolami i roszczeniami (`claims`).
 
 &#x20; - `Services/` — warstwa logiki biznesowej podzielona według odpowiedzialności:
 
@@ -72,7 +78,7 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 &#x20;   - `Strategies/` — strategie walidacji przejść etapów (`IStageTransitionStrategy`, `ActiveWorkStageStrategy`, `VerificationStageStrategy`).
 
-&#x20; - `Controllers/` — cienkie kontrolery API (`ProjectsController`, `TasksController`) przyjmujące zależności przez konstruktor i mapujące wyniki z warstwy usług na kody odpowiedzi HTTP.
+&#x20; - `Controllers/` — cienkie kontrolery API (`AuthController`, `ProjectsController`, `TasksController`) przyjmujące zależności przez konstruktor i mapujące wyniki z warstwy usług na kody odpowiedzi HTTP.
 
 &#x20; - `Endpoints/` — porównawcza implementacja operacji na zasobie zadań w stylu Minimal API (`TasksMinimalEndpoints`).
 
@@ -240,7 +246,7 @@ W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oz
 
 
 
-Warstwa `DTOs/` zawiera niemutowalne rekordy całkowicie odcięte od właściwości nawigacyjnych encji domenowych. Endpointy API zwracają wyłącznie obiekty DTO (`ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `TaskDetailsDto`, `CommentDto`), co zapobiega cyklicznym referencjom podczas serializacji JSON i chroni wewnętrzną strukturę encji przed wyciekiem do kontraktu HTTP.
+Warstwa `DTOs/` zawiera niemutowalne rekordy całkowicie odcięte od właściwości nawigacyjnych encji domenowych. Endpointy API zwracają wyłącznie obiekty DTO (`ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `TaskDetailsDto`, `CommentDto`, `TokenResponse`, `CurrentPrincipalDto`), co zapobiega cyklicznym referencjom podczas serializacji JSON i chroni wewnętrzną strukturę encji przed wyciekiem do kontraktu HTTP.
 
 
 
@@ -312,7 +318,7 @@ Dodatkowo przy starcie aplikacji klasa `DbInitializer` automatycznie uruchamia o
 
 \- Baza SQLite zapisywana jest w lokalnym pliku na dysku i służy do pracy jednostanowiskowej oraz demonstracji warstwy persystencji.
 
-\- Brak mechanizmu uwierzytelniania i autoryzacji użytkowników na poziomie endpointów API.
+\- Uwierzytelnianie opiera się na lokalnych profilach zespołowych konfigurowanych w kodzie aplikacji oraz współdzielonym kodzie dostępu przechowywanym w User Secrets (bez zewnętrznego dostawcy tożsamości).
 
 
 
@@ -334,11 +340,13 @@ Warstwa `Services/` oddziela logikę biznesową oraz dostęp do `TaskFlowDbConte
 
 \- `IStageTransitionStrategy`: kontrakt reguł gotowości zadania przy zmianie etapu tablicy (`WorkStage`).
 
+\- `ITokenIssuerService` (`JwtTokenIssuerService`): waliduje poświadczenia konta oraz wystawia podpisane tokeny JWT z zestawem ról i niestandardowych roszczeń.
+
 
 
 \### Lifetime usług w kontenerze DI
 
-\- \*\*`Scoped`\*\* (`IProjectBoardService`, `ITaskWorkflowService`): cykl życia powiązany z pojedynczym żądaniem HTTP, zgodny z domyślnym cyklem życia wstrzykiwanego `TaskFlowDbContext` (zapobiega błędowi \*Captive Dependency\* i zapewnia spójność jednostki pracy).
+\- \*\*`Scoped`\*\* (`IProjectBoardService`, `ITaskWorkflowService`, `ITokenIssuerService`): cykl życia powiązany z pojedynczym żądaniem HTTP, zgodny z domyślnym cyklem życia wstrzykiwanego `TaskFlowDbContext` (zapobiega błędowi \*Captive Dependency\* i zapewnia spójność jednostki pracy).
 
 \- \*\*`Singleton`\*\* (`ActiveWorkStageStrategy`, `VerificationStageStrategy`): implementacje strategii są całkowicie bezstanowe i operują wyłącznie na przekazywanych parametrach, dzięki czemu jedna współdzielona instancja bezpiecznie obsługuje wszystkie żądania.
 
@@ -346,5 +354,65 @@ Warstwa `Services/` oddziela logikę biznesową oraz dostęp do `TaskFlowDbConte
 
 \### Zastosowane wzorce projektowe
 
-\- \*\*Strategy (`IStageTransitionStrategy
+\- \*\*Strategy (`IStageTransitionStrategy`):\*\* hermetyzuje reguły walidacji przejść między etapami cyklu życia zadania (`ActiveWorkStageStrategy` dla etapu `InProgress` oraz `VerificationStageStrategy` dla etapów `CodeReview` i `Completed`), umożliwiając dodawanie nowych reguł bez modyfikacji `TaskWorkflowService` (zasada Open/Closed).
+
+\- \*\*Result Pattern (`ServiceResult` / `ServiceResult<T>`):\*\* jawne zwracanie sukcesu lub skategoryzowanego błędu domenowego (`NotFound`, `Conflict`, `Validation`) bez rzucania wyjątków do sterowania przepływem HTTP.
+
+\- \*\*Dependency Injection (Constructor Injection):\*\* odwrócenie zależności (DIP) pomiędzy warstwą prezentacji (`Controllers`, `Endpoints`), logiką biznesową (`Services`, `Security`) i persystencją (`TaskFlowDbContext`).
+
+
+
+\## Dokumentacja OpenAPI i zabezpieczenie API (JWT Bearer)
+
+
+
+\### Dokumentacja interaktywna
+
+\- \*\*Specyfikacja OpenAPI 3.x:\*\* `/openapi/v1.json`
+
+\- \*\*Swagger UI:\*\* `/swagger` (z obsługą schematu autoryzacji `Bearer`)
+
+
+
+\### Konfiguracja sekretów lokalnych (User Secrets)
+
+Klucz podpisujący tokeny (`Jwt:SigningKey`, min. 32 znaki) oraz lokalny kod dostępu (`Jwt:DemoAccessCode`) nie są przechowywane w repozytorium. Przed pierwszym uruchomieniem należy skonfigurować je w User Secrets projektu `TaskFlow.Api`:
+
+
+
+```bash
+
+dotnet user-secrets set "Jwt:SigningKey" "<KLUCZ\_MIN\_32\_ZNAKI>" --project "Zadanie 2/TaskFlow/TaskFlow.Api"
+
+dotnet user-secrets set "Jwt:DemoAccessCode" "<LOKALNY\_KOD\_DOSTEPU>" --project "Zadanie 2/TaskFlow/TaskFlow.Api"
+
+```
+
+
+
+\### Konta zespołowe, role i polityki autoryzacji
+
+Podpisany token JWT można uzyskać poprzez endpoint `POST /api/auth/token`, podając identyfikator konta (`handle`) oraz lokalny `accessCode`:
+
+
+
+| Konto (`handle`) | Rola (`ClaimTypes.Role`) | Poziom dostępu (`clearance\_level`) | Zespół (`squad`) | Uprawnienia w API |
+
+| :--- | :--- | :--- | :--- | :--- |
+
+| `@patryk` | `LeadArchitect` | `L3` | `CorePlatform` | Pełny odczyt, tworzenie, edycja oraz usuwanie projektów i zadań |
+
+| `@anna` | `SprintContributor` | `L2` | `WebExperience` | Odczyt zasobów oraz tworzenie i aktualizacja zadań (`TaskWritePolicy`) |
+
+| `@marek` | `StakeholderViewer` | `L1` | `ProductOps` | Wyłącznie odczyt chronionych zasobów (`403 Forbidden` przy zapisie i usuwaniu) |
+
+
+
+\- \*\*Endpointy publiczne (`\[AllowAnonymous]`):\*\* `GET /health`, `GET /api/projects`, `POST /api/auth/token`, `/openapi/v1.json`, `/swagger`.
+
+\- \*\*Polityka `TaskWritePolicy`:\*\* wymaga roli `LeadArchitect` lub `SprintContributor` (`POST` i `PUT` na zadaniach).
+
+\- \*\*Polityka `ProjectGovernancePolicy`:\*\* wymaga roli `LeadArchitect` oraz roszczenia `clearance\_level = L3` (`DELETE` na zadaniach).
+
+\- \*\*Weryfikacja scenariuszy HTTP:\*\* plik `Zadanie 2/TaskFlow/TaskFlow.Api/TaskFlow.Api.http` zawiera zestaw żądań testowych weryfikujących scenariusze `200 OK`, `401 Unauthorized` oraz `403 Forbidden`.
 

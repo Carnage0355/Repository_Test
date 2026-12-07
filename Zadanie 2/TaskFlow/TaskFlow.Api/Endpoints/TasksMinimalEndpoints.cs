@@ -10,7 +10,9 @@ public static class TasksMinimalEndpoints
 {
     public static RouteGroupBuilder MapTasksMinimalEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/minimal/tasks");
+        var group = app.MapGroup("/api/minimal/tasks")
+            .RequireAuthorization()
+            .WithTags("Tasks (Minimal API)");
 
         group.MapGet("/", async (
             [FromQuery] WorkStage? stage,
