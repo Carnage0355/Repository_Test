@@ -6,7 +6,7 @@ Aplikacja webowa ASP.NET Core służąca do zarządzania projektami, zadaniami i
 
 
 
-Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/2027)\*\* i rozwijany etapowo od konfiguracji repozytorium po pełną architekturę warstwową z bazą danych.
+Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/2027)\*\* i rozwijany etapowo od konfiguracji repozytorium po pełną architekturę warstwową z bazą danych oraz wstrzykiwaniem zależności.
 
 
 
@@ -21,6 +21,8 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 \- Entity Framework Core 10 (Code First)
 
 \- SQLite (`Microsoft.EntityFrameworkCore.Sqlite`)
+
+\- Wbudowany kontener Dependency Injection (`Microsoft.Extensions.DependencyInjection`)
 
 \- Git i GitHub
 
@@ -60,7 +62,17 @@ Projekt realizowany w ramach przedmiotu \*\*Programowanie zaawansowane (2026/202
 
 &#x20; - `DTOs/` — niemutowalne rekordy DTO (`ProjectSummaryDto`, `ProjectBoardDto`, `TaskItemDto`, `CommentDto`, `CreateProjectRequest`, `CreateTaskItemRequest`, `UpdateTaskItemRequest`) odseparowane od encji.
 
-&#x20; - `Controllers/` — kontroler API (`ProjectsController`) realizujący asynchroniczne operacje CRUD oraz zapytania LINQ z `AsNoTracking()`.
+&#x20; - `Services/` — warstwa logiki biznesowej podzielona według odpowiedzialności:
+
+&#x20;   - `Abstractions/` — interfejsy usług (`IProjectBoardService`, `ITaskWorkflowService`).
+
+&#x20;   - `Implementations/` — implementacje usług (`ProjectBoardService`, `TaskWorkflowService`).
+
+&#x20;   - `Results/` — obiekt wyniku domenowego (`ServiceResult`, `ServiceResult<T>`, `ServiceError`, `ServiceErrorType`).
+
+&#x20;   - `Strategies/` — strategie walidacji przejść etapów (`IStageTransitionStrategy`, `ActiveWorkStageStrategy`, `VerificationStageStrategy`).
+
+&#x20; - `Controllers/` — cienki kontroler API (`ProjectsController`) przyjmujący zależności przez konstruktor i mapujący wyniki z warstwy usług na kody odpowiedzi HTTP.
 
 
 
@@ -202,181 +214,5 @@ classDiagram
 
 1\. \*\*Project 1 -> N TaskItem:\*\* Jeden projekt może zawierać wiele zadań. Relacja jest zrealizowana za pomocą klucza obcego `TaskItem.ProjectId`, właściwości nawigacyjnej `TaskItem.Project` oraz kolekcji `Project.Tasks`.
 
-2\. \*\*TaskItem 1 -> N Comment:\*\* Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez klucz obcy `Comment.TaskItemId`, właściwość nawigacyjną `Comment.TaskItem` oraz kolekcję `TaskItem.Comments`.
-
-
-
-\### Świadome użycie typów `nullable`
-
-
-
-W projekcie włączono `<Nullable>enable</Nullable>`. Pola wymagane biznesowo oznaczono modyfikatorem `required`, natomiast typy dopuszczające wartość `null` zastosowano wyłącznie tam, gdzie wynika to z logiki domenowej:
-
-\- `Project.Summary` oraz `Project.TargetReleaseDate`: projekty ciągłe lub wewnętrzne mogą powstać bez szczegółowego opisu i z góry ustalonej daty wydania.
-
-\- `TaskItem.AcceptanceCriteria`: drobne poprawki techniczne nie zawsze wymagają formalnych kryteriów akceptacji.
-
-\- `TaskItem.AssigneeHandle` oraz `TaskItem.EstimatedHours`: nowe zadanie w etapie `Backlog` może nie mieć jeszcze przypisanego wykonawcy ani wyceny czasowej.
-
-\- `Comment.EditedAtUtc`: przyjmuje wartość `null` do momentu pierwszej edycji opublikowanego komentarza.
-
-
-
-\### Separacja DTO od encji
-
-
-
-Warstwa `DTOs/` zawiera niemutowalne rekordy całkowicie odcięte od właściwości nawigacyjnych encji domenowych. Endpointy API zwracają wyłącznie obiekty DTO, co zapobiega cyklicznym referencjom podczas serializacji JSON i chroni wewnętrzną strukturę encji przed wyciekiem do kontraktu HTTP.
-
-
-
-\## Baza danych
-
-
-
-\### Używana technologia
-
-\- \*\*Entity Framework Core 10\*\* w podejściu Code First.
-
-\- Provider bazodanowy \*\*SQLite\*\* (`Microsoft.EntityFrameworkCore.Sqlite`), zapewniający obsługę relacji, kluczy obcych oraz migracji bez konieczności instalacji zewnętrznego serwera bazodanowego.
-
-
-
-\### Sposób konfiguracji
-
-\- Plik `appsettings.json` zawiera wyłącznie pusty szablon sekcji `ConnectionStrings:TaskFlowDb` bez haseł ani sekretów.
-
-\- Lokalny ciąg połączenia przechowywany jest w mechanizmie \*\*User Secrets\*\*:
-
-&#x20; ```bash
-
-&#x20; dotnet user-secrets set "ConnectionStrings:TaskFlowDb" "Data Source=taskflow.db" --project "Zadanie 2/TaskFlow/TaskFlow.Api"
-
-&#x20; ```
-
-\- Pliki lokalnej bazy danych (`\*.db`, `\*.db-shm`, `\*.db-wal`) są wykluczone z repozytorium przez plik `.gitignore`.
-
-
-
-\### Sposób wykonania migracji
-
-Nową migrację opisującą zmiany w modelu domenowym generuje się poleceniem:
-
-```bash
-
-dotnet ef migrations add InitialCreate --project "Zadanie 2/TaskFlow/TaskFlow.Api" --output-dir Data/Migrations
-
-```
-
-
-
-\### Sposób utworzenia bazy
-
-Baza danych oraz tabele odtwarzane są z migracji zapisanych w repozytorium poleceniem:
-
-```bash
-
-dotnet ef database update --project "Zadanie 2/TaskFlow/TaskFlow.Api"
-
-```
-
-Dodatkowo przy starcie aplikacji klasa `DbInitializer` automatycznie uruchamia oczekujące migracje oraz wypełnia pustą bazę przykładowymi danymi testowymi.
-
-
-
-\### Podstawowe encje i relacje
-
-\- `Projects`: przechowuje projekty wraz z unikalnym indeksem na kolumnie `Code`.
-
-\- `Tasks`: przechowuje zadania przypisane do projektów poprzez klucz obcy `ProjectId` w relacji jeden do wielu z kaskadowym usuwaniem.
-
-\- `Comments`: przechowuje komentarze przypisane do zadań poprzez klucz obcy `TaskItemId` w relacji jeden do wielu z kaskadowym usuwaniem.
-
-
-
-\### Ograniczenia
-
-\- Baza SQLite zapisywana jest w lokalnym pliku na dysku i służy do pracy jednostanowiskowej oraz demonstracji warstwy persystencji.
-
-\- Brak mechanizmu uwierzytelniania i autoryzacji użytkowników na poziomie endpointów API.
-
-
-
-\## Uruchamianie
-
-
-
-1\. Kompilacja rozwiązania z katalogu głównego repozytorium:
-
-
-
-```bash
-
-dotnet build "Zadanie 2/TaskFlow/TaskFlow.slnx"
-
-```
-
-
-
-2\. Uruchomienie aplikacji API:
-
-
-
-```bash
-
-dotnet run --project "Zadanie 2/TaskFlow/TaskFlow.Api"
-
-```
-
-
-
-Dostępne punkty końcowe po uruchomieniu:
-
-\- `GET /health`: sprawdzenie statusu działania usługi.
-
-\- `GET /api/projects`: pobranie listy projektów (z opcjonalnym parametrem `includeArchived`).
-
-\- `GET /api/projects/{id}`: pobranie szczegółów projektu wraz z zadaniami i komentarzami.
-
-\- `GET /api/projects/{id}/tasks`: filtrowanie zadań projektu według etapu prac (`stage`).
-
-\- `POST /api/projects` oraz `POST /api/projects/{id}/tasks`: utworzenie nowego projektu lub zadania.
-
-\- `PUT /api/projects/tasks/{taskId}`: aktualizacja danych i statusu zadania.
-
-\- `DELETE /api/projects/{id}` oraz `DELETE /api/projects/tasks/{taskId}`: usunięcie projektu lub zadania.
-
-
-
-\## Autorzy
-
-
-
-\- Patryk Papiński
-
-
-
-\## Organizacja pracy
-
-
-
-Repozytorium wykorzystuje izolowane branche robocze (np. `feature/domain-model`, `feature/entity-framework-core-database`), logiczne commity oraz mechanizm Pull Request przed włączeniem zmian do gałęzi głównej `main`.
-
-
-
-\## Status
-
-
-
-Etap: Temat 3, czyli integracja z Entity Framework Core, baza danych SQLite, migracje oraz pełny zestaw asynchronicznych operacji CRUD.
-
-
-
-\## Znane ograniczenia
-
-
-
-\- Lokalny plik bazy SQLite nie jest przeznaczony do pracy współbieżnej pod dużym obciążeniem.
-
-\- Brak mechanizmu uwierzytelniania i autoryzacji użytkowników na poziomie endpointów API.
+2\. \*\*TaskItem 1 -> N Comment:\*\* Jedno zadanie może posiadać wiele komentarzy. Relacja jest zrealizowana przez
 
